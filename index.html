@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Questions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #111; --card: #1c1c1e; --border: #333;
+    --text: #fff; --muted: #888;
+    --accent: #ff2d55; --accent-dim: rgba(255,45,85,0.15);
+  }
+  body {
+    font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text);
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; position: relative;
+  }
+  .screen {
+    width: 100%; max-width: 480px; padding: 24px;
+    display: none; flex-direction: column; align-items: center; gap: 28px;
+    animation: fadeIn 0.3s ease; position: relative; z-index: 1;
+  }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes cardIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+  .logo { font-size: 48px; }
+  h1 { font-size: 28px; font-weight: 900; text-align: center; color: #fff; letter-spacing: -0.5px; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: -16px; text-transform: uppercase; letter-spacing: 2px; }
+
+  .option-group { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .option-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .home-btn {
+    position: fixed; top: 16px; left: 16px; z-index: 100;
+    width: 40px; height: 40px; border-radius: 4px; border: 1px solid var(--border);
+    background: var(--card); font-size: 18px; cursor: pointer; display: none;
+    align-items: center; justify-content: center; transition: all 0.15s;
+  }
+  .home-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .lang-float {
+    position: fixed; top: 16px; right: 16px; z-index: 100;
+    display: flex; gap: 4px; padding: 4px; border-radius: 4px;
+    background: var(--card); border: 1px solid var(--border);
+  }
+  .lang-pill {
+    width: 38px; height: 38px; border: 2px solid transparent; border-radius: 4px;
+    background: transparent; font-size: 18px; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lang-pill:hover { background: rgba(255,255,255,0.05); }
+  .lang-pill.selected {
+    border-color: var(--accent); background: var(--accent-dim);
+  }
+
+  .toggle-row { display: flex; gap: 8px; }
+  .toggle-btn {
+    flex: 1; padding: 13px 10px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--card); color: var(--text); font-family: inherit; font-size: 14px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .toggle-btn:hover { border-color: var(--accent); }
+  .toggle-btn.selected {
+    border-color: var(--accent); background: var(--accent-dim); color: var(--accent);
+  }
+
+  .spicy-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+  .spicy-btn {
+    padding: 14px 0; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--card); color: var(--text); font-family: inherit; font-size: 16px;
+    font-weight: 700; cursor: pointer; transition: all 0.15s; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .spicy-btn .spicy-num { font-size: 18px; font-weight: 900; }
+  .spicy-btn .spicy-icon { font-size: 14px; }
+  .spicy-btn:hover { border-color: var(--accent); }
+  .spicy-btn.selected { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+
+  .btn-start {
+    width: 100%; padding: 18px; border: none; border-radius: 4px;
+    background: var(--accent); color: white; font-family: inherit; font-size: 16px;
+    font-weight: 700; cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .btn-start:hover { filter: brightness(1.1); }
+  .btn-start:active { transform: scale(0.98); }
+
+  .progress-bar { width: 100%; height: 3px; background: var(--border); border-radius: 0; overflow: hidden; }
+  .progress-fill {
+    height: 100%; border-radius: 0; transition: width 0.4s ease;
+    background: var(--accent);
+  }
+
+  .game-header { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .question-count { font-size: 13px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .spicy-badge { font-size: 11px; padding: 4px 10px; border-radius: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+
+  .card {
+    width: 100%; min-height: 260px; border: 1px solid var(--border);
+    border-radius: 4px; padding: 36px 28px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; gap: 20px;
+    animation: cardIn 0.3s ease; position: relative; overflow: hidden;
+    background: var(--card);
+  }
+  .card::before { display: none; }
+  .card-spicy-bg { position: absolute; top: -40px; right: -40px; font-size: 120px; opacity: 0.05; pointer-events: none; }
+  .card-question { font-size: 20px; font-weight: 700; line-height: 1.5; z-index: 1; }
+  .card-level { font-size: 12px; color: var(--muted); z-index: 1; text-transform: uppercase; letter-spacing: 1px; }
+
+  .btn-row { width: 100%; display: flex; gap: 8px; }
+  .btn-nav {
+    flex: 1; padding: 14px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--card); color: var(--text); font-family: inherit; font-size: 14px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-nav:hover { border-color: var(--accent); }
+  .btn-nav.btn-skip {
+    border-color: rgba(255,45,85,0.3); color: var(--accent); flex: 0.8;
+  }
+  .btn-nav.btn-skip:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .btn-nav.btn-skip:disabled { opacity: 0.3; cursor: not-allowed; border-color: var(--border); color: var(--muted); }
+  .btn-nav.btn-skip:disabled:hover { background: var(--card); border-color: var(--border); }
+  .btn-nav.primary {
+    border: none; background: var(--accent); color: white;
+  }
+  .btn-nav.primary:hover { filter: brightness(1.1); }
+
+  .skip-info {
+    font-size: 11px; color: var(--muted); text-align: center; font-weight: 600;
+    margin-top: -12px; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .skip-info .skip-count { color: var(--accent); }
+
+  .end-emoji { font-size: 64px; }
+  .end-text { font-size: 18px; font-weight: 600; text-align: center; line-height: 1.6; color: var(--muted); }
+
+  .spicy-1 { background: rgba(255,255,255,0.05); color: #aaa; border: 1px solid #333; }
+  .spicy-2 { background: rgba(255,255,255,0.08); color: #ccc; border: 1px solid #444; }
+  .spicy-3 { background: rgba(255,165,0,0.1); color: #ffa500; border: 1px solid rgba(255,165,0,0.3); }
+  .spicy-4 { background: rgba(255,45,85,0.1); color: #ff6b81; border: 1px solid rgba(255,45,85,0.3); }
+  .spicy-5 { background: rgba(255,45,85,0.15); color: var(--accent); border: 1px solid rgba(255,45,85,0.4); }
+</style>
+</head>
+<body>
+
+<!-- ════ LANG SWITCHER (always visible) ════ -->
+<button class="home-btn" id="homeBtn" onclick="restart()">🏠</button>
+<div class="lang-float">
+  <button class="lang-pill selected" data-lang="fr" onclick="selectLang(this)">🇫🇷</button>
+  <button class="lang-pill" data-lang="en" onclick="selectLang(this)">🇬🇧</button>
+  <button class="lang-pill" data-lang="pt" onclick="selectLang(this)">🇧🇷</button>
+</div>
+
+<!-- ════ SETUP ════ -->
+<div id="setup" class="screen active">
+  <div class="logo" id="logoEmoji">🔥</div>
+  <h1 id="titleH1">Questions</h1>
+  <p class="subtitle" id="subtitleText"></p>
+
+  <div class="option-group">
+    <span class="option-label" id="labelMode"></span>
+    <div class="toggle-row">
+      <button class="toggle-btn selected" data-mode="crescendo" onclick="selectMode(this)">📈 <span data-i18n="crescendo"></span></button>
+      <button class="toggle-btn" data-mode="random" onclick="selectMode(this)">🎲 <span data-i18n="random"></span></button>
+    </div>
+  </div>
+
+
+  <button class="btn-start" id="btnStart" onclick="startGame()"></button>
+</div>
+
+<!-- ════ GAME ════ -->
+<div id="game" class="screen">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="game-header">
+    <span class="question-count" id="questionCount"></span>
+    <span class="spicy-badge" id="spicyBadge"></span>
+  </div>
+  <div class="card" id="card">
+    <div class="card-spicy-bg" id="cardEmoji">🔥</div>
+    <p class="card-question" id="cardQuestion"></p>
+    <span class="card-level" id="cardLevel"></span>
+  </div>
+  <div class="skip-info" id="skipInfo"></div>
+  <div class="btn-row">
+    <button class="btn-nav" id="btnPrev" onclick="prevQuestion()"></button>
+    <button class="btn-nav btn-skip" id="btnSkip" onclick="skipQuestion()">⏭️ <span data-i18n="skip"></span></button>
+    <button class="btn-nav primary" id="btnNext" onclick="nextQuestion()"></button>
+  </div>
+</div>
+
+<!-- ════ BONUS PROPOSAL ════ -->
+<div id="bonus" class="screen">
+  <button class="btn-start" id="btnBonusYes" onclick="startDares()"></button>
+</div>
+
+<!-- ════ TRUTH OR DARE ════ -->
+<div id="dareGame" class="screen">
+  <div class="progress-bar"><div class="progress-fill" id="dareProgressFill"></div></div>
+  <div class="game-header">
+    <span class="question-count" id="dareCount"></span>
+    <span class="spicy-badge spicy-5" id="dareBadge">😈</span>
+  </div>
+  <div class="card" id="dareCard">
+    <div class="card-spicy-bg" id="dareEmoji">😈</div>
+    <p class="card-question" id="dareQuestion"></p>
+    <span class="card-level" id="dareLevel"></span>
+  </div>
+  <div class="btn-row" id="dareChoiceRow">
+    <button class="btn-nav primary" id="btnTruth" onclick="pickTruthOrDare('truth')"></button>
+    <button class="btn-nav primary" id="btnDare" onclick="pickTruthOrDare('dare')"></button>
+  </div>
+  <div class="btn-row" id="dareNavRow" style="display:none;">
+    <button class="btn-nav primary" id="btnNextDare" onclick="nextDare()"></button>
+  </div>
+</div>
+
+<!-- ════ DARE END ════ -->
+<div id="dareEnd" class="screen">
+  <div class="end-emoji">🔥💋🔥</div>
+  <h1 id="dareEndTitle"></h1>
+  <p class="end-text" id="dareEndText"></p>
+  <button class="btn-start" id="btnRestartAll" onclick="restart()"></button>
+</div>
+
+<!-- ════ END (questions only) ════ -->
+<div id="end" class="screen">
+  <div class="end-emoji">😳🔥</div>
+  <h1 id="endTitle"></h1>
+  <p class="end-text" id="endText"></p>
+  <button class="btn-start" id="btnRestart" onclick="restart()"></button>
+</div>
+
+<script>
+const UI = {
+  fr: {
+    subtitle: "100 questions",
+    labelCount: "Nombre de questions", labelMode: "Ordre des questions",
+    crescendo: "Crescendo", random: "Aléatoire",
+    labelSpicy: "Niveau max de spicy",
+    sliderLabels: ["😇 Sage", "😏 Taquin", "🔥 Hot", "🌶️ Infernal"],
+    start: "C'est parti 🚀",
+    prev: "← Précédent", next: "Suivant →", finish: "Terminer 🏁",
+    skip: "Passer", skipInfo: "skip(s) restant(s)", noSkips: "Plus de skip !",
+    level: "Niveau",
+    tiers: ["Tranquille", "Ça chauffe", "Hot", "Très hot", "Infernal"],
+    endTitle: "C'est fini !", endText: "Vous avez survécu aux questions…<br>Ou presque 😏",
+    restart: "Recommencer 🔄",
+    bonusTitle: "Prêts à aller plus loin ? 😈",
+    bonusText: "Les questions c'est terminé…<br>Maintenant on passe aux <strong>Actions ou Vérités</strong><br>par visio, de plus en plus hot 🔥",
+    bonusYes: "Action ou Vérité 😈", bonusNo: "",
+    truthOrDare: "Action ou Vérité ?",
+    truth: "Vérité 👁️", dare: "Action 😈",
+    nextChallenge: "Suivant →", finishDares: "Terminer 🏁",
+    dareEndTitle: "Wow… 🔥🔥🔥", dareEndText: "Vous avez tout fait…<br>La suite, c'est entre vous 😏💋",
+  },
+  en: {
+    subtitle: "100 questions",
+    labelCount: "Number of questions", labelMode: "Question order",
+    crescendo: "Crescendo", random: "Random",
+    labelSpicy: "Max spicy level",
+    sliderLabels: ["😇 Mild", "😏 Cheeky", "🔥 Hot", "🌶️ Infernal"],
+    start: "Let's go 🚀",
+    prev: "← Previous", next: "Next →", finish: "Finish 🏁",
+    skip: "Skip", skipInfo: "skip(s) left", noSkips: "No skips left!",
+    level: "Level",
+    tiers: ["Chill", "Warming up", "Hot", "Very hot", "Infernal"],
+    endTitle: "That's a wrap!", endText: "You survived all the questions…<br>Or did you? 😏",
+    restart: "Play again 🔄",
+    bonusTitle: "Ready to go further? 😈",
+    bonusText: "Questions are done…<br>Now it's time for <strong>Truth or Dare</strong><br>on video call, getting hotter 🔥",
+    bonusYes: "Truth or Dare 😈", bonusNo: "",
+    truthOrDare: "Truth or Dare?",
+    truth: "Truth 👁️", dare: "Dare 😈",
+    nextChallenge: "Next →", finishDares: "Finish 🏁",
+    dareEndTitle: "Wow… 🔥🔥🔥", dareEndText: "You did it all…<br>What happens next is up to you 😏💋",
+  },
+  pt: {
+    subtitle: "100 questions",
+    labelCount: "Número de perguntas", labelMode: "Ordem das perguntas",
+    crescendo: "Crescendo", random: "Aleatório",
+    labelSpicy: "Nível máximo de spicy",
+    sliderLabels: ["😇 Leve", "😏 Ousado", "🔥 Quente", "🌶️ Infernal"],
+    start: "Bora lá 🚀",
+    prev: "← Anterior", next: "Próximo →", finish: "Terminar 🏁",
+    skip: "Pular", skipInfo: "skip(s) restante(s)", noSkips: "Sem skips!",
+    level: "Nível",
+    tiers: ["Tranquilo", "Esquentando", "Quente", "Muito quente", "Infernal"],
+    endTitle: "Acabou!", endText: "Vocês sobreviveram às perguntas…<br>Ou quase 😏",
+    restart: "Jogar de novo 🔄",
+    bonusTitle: "Prontos pra ir mais longe? 😈",
+    bonusText: "As perguntas acabaram…<br>Agora é hora de <strong>Verdade ou Desafio</strong><br>por vídeo, cada vez mais quente 🔥",
+    bonusYes: "Verdade ou Desafio 😈", bonusNo: "",
+    truthOrDare: "Verdade ou Desafio?",
+    truth: "Verdade 👁️", dare: "Desafio 😈",
+    nextChallenge: "Próximo →", finishDares: "Terminar 🏁",
+    dareEndTitle: "Wow… 🔥🔥🔥", dareEndText: "Vocês fizeram tudo…<br>O que vem depois é com vocês 😏💋",
+  }
+};
+
+const ALL_QUESTIONS = [
+  // ── 1-20 : Tranquille ──
+  { fr:"Quel est ton plus vieux souvenir d'enfance ?", en:"What's your oldest childhood memory?", pt:"Qual é a sua lembrança mais antiga da infância?", level:1 },
+  { fr:"C'est quoi ta chanson du moment ?", en:"What song are you obsessed with right now?", pt:"Qual é a música que você não para de ouvir?", level:2 },
+  { fr:"Si tu pouvais vivre dans un film, lequel ?", en:"If you could live in a movie, which one?", pt:"Se pudesse viver em um filme, qual seria?", level:3 },
+  { fr:"Tu préfères la mer ou la montagne ?", en:"Beach or mountains?", pt:"Praia ou montanha?", level:4 },
+  { fr:"Quel est le plat que tu cuisines le mieux ?", en:"What dish do you cook best?", pt:"Qual prato você cozinha melhor?", level:5 },
+  { fr:"C'est quoi ton guilty pleasure en série ?", en:"What's your guilty pleasure TV show?", pt:"Qual série é seu guilty pleasure?", level:6 },
+  { fr:"C'est quoi la première chose que t'as pensé de moi quand on s'est rencontrés ?", en:"What was the first thing you thought about me when we met?", pt:"Qual foi a primeira coisa que pensou de mim quando nos conhecemos?", level:7 },
+  { fr:"Si tu pouvais avoir un super-pouvoir, lequel ?", en:"If you could have one superpower, what would it be?", pt:"Se pudesse ter um superpoder, qual seria?", level:8 },
+  { fr:"Tu préfères ne plus jamais manger sucré ou salé ?", en:"Would you rather never eat sweet or savory again?", pt:"Prefere nunca mais comer doce ou salgado?", level:9 },
+  { fr:"Quel est le truc le plus random dans ton téléphone ?", en:"What's the most random thing on your phone?", pt:"Qual é a coisa mais aleatória no seu celular?", level:10 },
+  { fr:"Quel est le meilleur conseil qu'on t'a donné ?", en:"What's the best advice you've ever been given?", pt:"Qual o melhor conselho que já recebeu?", level:11 },
+  { fr:"C'est quoi le premier truc que t'as dit à quelqu'un sur moi ?", en:"What's the first thing you told someone about me?", pt:"Qual a primeira coisa que contou pra alguém sobre mim?", level:12 },
+  { fr:"Si tu pouvais dîner avec une personne célèbre, qui ?", en:"If you could have dinner with any celebrity, who?", pt:"Se pudesse jantar com alguém famoso, quem seria?", level:13 },
+  { fr:"C'est quoi ta plus grosse phobie ?", en:"What's your biggest phobia?", pt:"Qual é a sua maior fobia?", level:14 },
+  { fr:"Quel âge mental tu te donnes honnêtement ?", en:"Honestly, what mental age would you give yourself?", pt:"Sinceramente, que idade mental você se dá?", level:15 },
+  { fr:"C'est quoi le truc le plus cher que t'as acheté sur un coup de tête ?", en:"What's the most expensive impulse buy you've made?", pt:"Qual foi a compra por impulso mais cara que já fez?", level:16 },
+  { fr:"Quel est le mensonge le plus fréquent que tu dis ?", en:"What's the most common lie you tell?", pt:"Qual é a mentira que você mais conta?", level:17 },
+  { fr:"Tu préfères savoir quand tu vas mourir ou comment ?", en:"Would you rather know when or how you'll die?", pt:"Prefere saber quando ou como vai morrer?", level:18 },
+  { fr:"C'est quoi ta plus grande fierté ?", en:"What's your proudest achievement?", pt:"Qual é o seu maior orgulho?", level:19 },
+  { fr:"Si tu devais déménager demain, tu irais où ?", en:"If you had to move tomorrow, where would you go?", pt:"Se tivesse que se mudar amanhã, iria pra onde?", level:20 },
+
+  // ── 21-40 : Ça chauffe ──
+  { fr:"C'est quoi le truc le plus fou que t'as fait en soirée ?", en:"What's the craziest thing you've done at a party?", pt:"Qual a coisa mais louca que já fez numa festa?", level:21 },
+  { fr:"Tu as déjà pleuré devant un film ? Lequel ?", en:"Have you ever cried during a movie? Which one?", pt:"Já chorou assistindo um filme? Qual?", level:22 },
+  { fr:"Tu as déjà stalké quelqu'un sur les réseaux ? Jusqu'où ?", en:"Have you ever stalked someone on social media? How deep?", pt:"Já stalkeou alguém nas redes? Até que ponto?", level:23 },
+  { fr:"Quel est le compliment qui t'a le plus marqué(e) ?", en:"What compliment has stuck with you the most?", pt:"Qual elogio mais te marcou?", level:24 },
+  { fr:"Quel est le secret que tu n'as jamais dit à tes parents ?", en:"What's a secret you've never told your parents?", pt:"Qual segredo nunca contou pros seus pais?", level:25 },
+  { fr:"Tu as déjà menti pour éviter un date ?", en:"Have you ever lied to avoid a date?", pt:"Já mentiu pra evitar um encontro?", level:26 },
+  { fr:"Tu as déjà hésité longtemps avant de m'envoyer un message ? C'était lequel ?", en:"Have you ever hesitated a long time before texting me? Which one?", pt:"Já hesitou muito antes de me mandar uma mensagem? Qual foi?", level:27 },
+  { fr:"C'est quoi le truc le plus gênant dans ton historique de recherche ?", en:"What's the most embarrassing thing in your search history?", pt:"Qual a coisa mais constrangedora no seu histórico de busca?", level:28 },
+  { fr:"Tu as déjà ghosté quelqu'un ?", en:"Have you ever ghosted someone?", pt:"Já deu ghosting em alguém?", level:29 },
+  { fr:"Tu as déjà eu un crush sur quelqu'un d'inapproprié ?", en:"Have you ever had a crush on someone inappropriate?", pt:"Já teve uma crush em alguém inapropriado?", level:30 },
+  { fr:"Quel est ton plus gros regret en amour ?", en:"What's your biggest regret in love?", pt:"Qual seu maior arrependimento no amor?", level:31 },
+  { fr:"C'est quoi ton ick n°1 ?", en:"What's your number one ick?", pt:"Qual é o seu ick número 1?", level:32 },
+  { fr:"Si tu devais noter ton ex sur 10, tu mets combien ?", en:"If you had to rate your ex out of 10, what would you give?", pt:"Se tivesse que dar uma nota de 0 a 10 pro seu ex, quanto daria?", level:33 },
+  { fr:"C'est quoi le pire date de ta vie ?", en:"What's the worst date you've ever been on?", pt:"Qual foi o pior encontro da sua vida?", level:34 },
+  { fr:"Tu as déjà fait semblant d'aimer un cadeau ? C'était quoi ?", en:"Have you ever pretended to like a gift? What was it?", pt:"Já fingiu gostar de um presente? O que era?", level:35 },
+  { fr:"C'est quoi ton type physiquement ?", en:"What's your physical type?", pt:"Qual é o seu tipo fisicamente?", level:36 },
+  { fr:"Tu as déjà eu des sentiments pour un(e) ami(e) proche ?", en:"Have you ever had feelings for a close friend?", pt:"Já teve sentimentos por um amigo(a) próximo(a)?", level:37 },
+  { fr:"Quel est le truc le plus immature que tu fais encore ?", en:"What's the most immature thing you still do?", pt:"Qual a coisa mais imatura que ainda faz?", level:38 },
+  { fr:"Tu préfères qu'on te drague comment ?", en:"How do you prefer to be flirted with?", pt:"Como prefere que flirtem com você?", level:39 },
+  { fr:"C'est quoi ta plus grosse insécurité ?", en:"What's your biggest insecurity?", pt:"Qual é a sua maior insegurança?", level:40 },
+
+  // ── 41-60 : Hot ──
+  { fr:"C'est quoi ton plus gros turn-on ?", en:"What's your biggest turn-on?", pt:"O que mais te excita em alguém?", level:41 },
+  { fr:"Tu as déjà embrassé quelqu'un juste par envie du moment ?", en:"Have you ever kissed someone purely on impulse?", pt:"Já beijou alguém puramente por impulso?", level:42 },
+  { fr:"Combien de personnes tu as embrassées en une seule soirée, max ?", en:"What's the most people you've kissed in one night?", pt:"Qual o máximo de pessoas que já beijou numa noite?", level:43 },
+  { fr:"C'est quoi ton plus gros turn-off au lit ?", en:"What's your biggest turn-off in bed?", pt:"O que mais te broca na cama?", level:44 },
+  { fr:"Tu as déjà couché avec quelqu'un le premier soir ? Tu regrettes ?", en:"Have you ever slept with someone on the first date? Any regrets?", pt:"Já transou no primeiro encontro? Se arrepende?", level:45 },
+  { fr:"Montre le message de moi qui t'a fait le plus sourire.", en:"Show the text from me that made you smile the most.", pt:"Mostra a mensagem minha que mais te fez sorrir.", level:46 },
+  { fr:"Tu as déjà pensé à moi avant de t'endormir ? Tu pensais à quoi exactement ?", en:"Have you ever thought about me before falling asleep? What exactly were you thinking?", pt:"Já pensou em mim antes de dormir? Pensava em quê exatamente?", level:47 },
+  { fr:"C'est quoi le truc le plus osé que t'as fait dans un lieu public ?", en:"What's the most daring thing you've done in a public place?", pt:"Qual a coisa mais ousada que já fez em público?", level:48 },
+  { fr:"Si j'étais en face de toi là maintenant, tu ferais quoi en premier ?", en:"If I were right in front of you right now, what would you do first?", pt:"Se eu estivesse na sua frente agora, o que faria primeiro?", level:49 },
+  { fr:"Tu préfères dominer ou être dominé(e) au lit ?", en:"Do you prefer to dominate or be dominated in bed?", pt:"Prefere dominar ou ser dominado(a) na cama?", level:50 },
+  { fr:"Décris ton fantasme le plus récurrent en détail.", en:"Describe your most recurring fantasy in detail.", pt:"Descreva sua fantasia mais recorrente em detalhes.", level:51 },
+  { fr:"Tu as déjà envoyé ou reçu des nudes ? Raconte.", en:"Have you ever sent or received nudes? Tell us.", pt:"Já mandou ou recebeu nudes? Conta.", level:52 },
+  { fr:"C'est quoi le truc le plus fou que t'as fait par excitation ?", en:"What's the craziest thing you've done when turned on?", pt:"Qual a coisa mais louca que já fez por excitação?", level:53 },
+  { fr:"Tu as déjà couché avec quelqu'un que tu n'aurais pas dû ?", en:"Have you ever slept with someone you really shouldn't have?", pt:"Já transou com alguém que não deveria?", level:54 },
+  { fr:"C'est quoi ta zone érogène secrète ?", en:"What's your secret erogenous zone?", pt:"Qual é a sua zona erógena secreta?", level:55 },
+  { fr:"Tu as déjà simulé ? Pourquoi ?", en:"Have you ever faked it? Why?", pt:"Já fingiu um orgasmo? Por quê?", level:56 },
+  { fr:"C'est quoi le truc le plus kinky que t'as essayé ?", en:"What's the kinkiest thing you've tried?", pt:"Qual a coisa mais kinky que já experimentou?", level:57 },
+  { fr:"Tu as déjà couché avec quelqu'un juste pour oublier un(e) ex ?", en:"Have you ever slept with someone just to get over an ex?", pt:"Já transou com alguém só pra esquecer um(a) ex?", level:58 },
+  { fr:"C'est quoi le nombre de personnes avec qui t'as couché ? Dis la vérité.", en:"How many people have you slept with? Tell the truth.", pt:"Com quantas pessoas já transou? Fala a verdade.", level:59 },
+  { fr:"Tu as déjà eu une aventure avec quelqu'un en couple ? Ou pendant que toi tu l'étais ?", en:"Have you ever hooked up with someone who was taken? Or while you were?", pt:"Já ficou com alguém comprometido(a)? Ou enquanto você estava?", level:60 },
+
+  // ── 61-80 : Très hot ──
+  { fr:"Tu as déjà couché avec un(e) ami(e) proche ? Ça a changé quoi ?", en:"Have you ever slept with a close friend? How did it change things?", pt:"Já transou com um(a) amigo(a) próximo(a)? Mudou algo?", level:61 },
+  { fr:"C'est quoi le pire coup que t'as eu ? Pourquoi c'était nul ?", en:"What was the worst sex you've ever had? Why was it bad?", pt:"Qual foi a pior transa que já teve? Por que foi ruim?", level:62 },
+  { fr:"Tu as déjà eu un rêve sur moi ? Raconte en détail.", en:"Have you ever had a dream about me? Describe it in detail.", pt:"Já sonhou comigo? Conta em detalhe.", level:63 },
+  { fr:"C'est quoi l'endroit le plus insolite où t'as couché avec quelqu'un ?", en:"What's the most unusual place you've had sex?", pt:"Qual o lugar mais inusitado onde já transou?", level:64 },
+  { fr:"Tu as déjà fait un truc au lit que tu n'as jamais raconté à personne ?", en:"Have you ever done something in bed you've never told anyone about?", pt:"Já fez algo na cama que nunca contou pra ninguém?", level:65 },
+  { fr:"Quel est le fantasme que tu n'oserais jamais proposer ?", en:"What fantasy would you never dare suggest?", pt:"Qual fantasia nunca ousaria propor?", level:66 },
+  { fr:"Tu as déjà regardé du porno avec quelqu'un ? C'était comment ?", en:"Have you ever watched porn with someone? How was it?", pt:"Já assistiu pornô com alguém? Como foi?", level:67 },
+  { fr:"Tu as déjà couché avec deux personnes différentes dans la même journée ?", en:"Have you ever slept with two different people in the same day?", pt:"Já transou com duas pessoas diferentes no mesmo dia?", level:68 },
+  { fr:"C'est quoi le délire le plus kinky que tu voudrais tester ?", en:"What's the kinkiest thing you'd want to try?", pt:"Qual a coisa mais kinky que gostaria de experimentar?", level:69 },
+  { fr:"Tu as déjà couché avec quelqu'un dont tu ne connaissais même pas le prénom ?", en:"Have you ever slept with someone whose name you didn't even know?", pt:"Já transou com alguém cujo nome nem sabia?", level:70 },
+  { fr:"Montre la photo la plus sexy que t'as dans ton téléphone.", en:"Show the sexiest photo you have on your phone.", pt:"Mostra a foto mais sexy que tem no celular.", level:71 },
+  { fr:"Tu as déjà été surpris(e) en plein acte ? Par qui ?", en:"Have you ever been caught in the act? By who?", pt:"Já foi pego(a) no flagra? Por quem?", level:72 },
+  { fr:"Tu as déjà joué un rôle au lit ? C'était quoi ?", en:"Have you ever done role play in bed? What was the scenario?", pt:"Já fez role play na cama? Qual era o cenário?", level:73 },
+  { fr:"C'est quoi le truc le plus dingue qu'on t'a demandé au lit ?", en:"What's the wildest thing someone's asked you to do in bed?", pt:"Qual a coisa mais louca que te pediram na cama?", level:74 },
+  { fr:"Tu as déjà utilisé des accessoires/jouets ? Lesquels ?", en:"Have you ever used toys/accessories? Which ones?", pt:"Já usou acessórios/brinquedos? Quais?", level:75 },
+  { fr:"Quelle est ta position préférée et pourquoi ?", en:"What's your favorite position and why?", pt:"Qual sua posição preferida e por quê?", level:76 },
+  { fr:"Tu as déjà filmé ou pris des photos pendant l'acte ?", en:"Have you ever filmed or taken photos during sex?", pt:"Já filmou ou tirou fotos durante o sexo?", level:77 },
+
+  // ── 78-100 : Infernal ──
+  { fr:"C'est quoi le fantasme le plus dark que t'as jamais eu ?", en:"What's the darkest fantasy you've ever had?", pt:"Qual a fantasia mais obscura que já teve?", level:78 },
+  { fr:"Tu as déjà crié le mauvais prénom au lit ?", en:"Have you ever moaned the wrong name in bed?", pt:"Já gemeu o nome errado na cama?", level:79 },
+  { fr:"Raconte ton expérience sexuelle la plus honteuse.", en:"Tell us your most embarrassing sexual experience.", pt:"Conta sua experiência sexual mais constrangedora.", level:80 },
+  { fr:"C'est quoi le truc le plus tabou qui t'excite ?", en:"What's the most taboo thing that turns you on?", pt:"Qual a coisa mais tabu que te excita?", level:81 },
+  { fr:"Tu as déjà eu un orgasme en public sans que personne ne le sache ?", en:"Have you ever had an orgasm in public without anyone knowing?", pt:"Já teve un orgasmo em público sem ninguém perceber?", level:82 },
+  { fr:"Si tu pouvais coucher avec n'importe quelle célébrité, qui et qu'est-ce que tu ferais ?", en:"If you could sleep with any celebrity, who and what would you do?", pt:"Se pudesse transar com qualquer celebridade, quem seria e o que faria?", level:83 },
+  { fr:"Tu as déjà payé ou été payé(e) pour du sexe (même indirectement) ?", en:"Have you ever paid or been paid for sex (even indirectly)?", pt:"Já pagou ou foi pago(a) por sexo (mesmo indiretamente)?", level:84 },
+  { fr:"C'est quoi le secret sexuel que même ton/ta meilleur(e) ami(e) ne sait pas ?", en:"What's the sexual secret even your best friend doesn't know?", pt:"Qual segredo sexual nem seu melhor amigo sabe?", level:85 },
+  { fr:"Tu as déjà eu envie de quelqu'un de ta famille éloignée ou de la famille d'un(e) ami(e) ?", en:"Have you ever been attracted to a distant relative or a friend's family member?", pt:"Já sentiu atração por alguém da família distante ou da família de um amigo?", level:86 },
+  { fr:"Quel est le truc le plus dégueulasse que t'as fait pendant l'acte ?", en:"What's the grossest thing you've done during sex?", pt:"Qual a coisa mais nojenta que já fez durante o sexo?", level:87 },
+  { fr:"Tu as déjà trompé quelqu'un ? Donne les détails.", en:"Have you ever cheated on someone? Give us the details.", pt:"Já traiu alguém? Dá os detalhes.", level:88 },
+  { fr:"Ouvre ton historique de recherche devant tout le monde. Maintenant.", en:"Open your search history in front of everyone. Right now.", pt:"Abre seu histórico de busca na frente de todo mundo. Agora.", level:89 },
+  { fr:"Tu as déjà eu une MST ? Raconte.", en:"Have you ever had an STI? Tell us about it.", pt:"Já teve uma IST? Conta.", level:90 },
+  { fr:"Quelle tenue tu porteras pour dormir avec moi ?", en:"What outfit would you wear to sleep with me?", pt:"Que roupa você usaria pra dormir comigo?", level:91 },
+  { fr:"Comment tu te masturbes ? (Porno, imagination, autre ?)", en:"How do you masturbate? (Porn, imagination, other?)", pt:"Como você se masturba? (Pornô, imaginação, outro?)", level:92 },
+  { fr:"Dernière fois que tu t'es masturbé ?", en:"When was the last time you masturbated?", pt:"Última vez que se masturbou?", level:93 },
+  { fr:"Quel type de porno tu aimes regarder ?", en:"What type of porn do you like watching?", pt:"Que tipo de pornô você gosta de assistir?", level:94 },
+  { fr:"Avec ou sans préservatif ?", en:"With or without a condom?", pt:"Com ou sem camisinha?", level:95 },
+  { fr:"Pour ou contre l'anal (doigt, langue ou pénis) ?", en:"For or against anal (finger, tongue or penis)?", pt:"A favor ou contra anal (dedo, língua ou pênis)?", level:96 },
+  { fr:"Tu as déjà avalé ?", en:"Have you ever swallowed?", pt:"Já engoliu?", level:97 },
+  { fr:"Qu'est-ce que tu portes actuellement ? Montre chacun des vêtements.", en:"What are you wearing right now? Show each piece of clothing.", pt:"O que você está vestindo agora? Mostra cada peça de roupa.", level:98 },
+  { fr:"De 1 à 10, tu es excité(e) à combien ?", en:"On a scale of 1 to 10, how turned on are you?", pt:"De 1 a 10, quão excitado(a) você está?", level:99 },
+  { fr:"Tu veux sexter ?", en:"Do you want to sext?", pt:"Quer trocar nudes?", level:100 },
+];
+
+let lang = 'fr', mode = 'crescendo', questions = [], currentIndex = 0;
+let skipsLeft = 0, maxSkips = 0;
+
+const SPICY_ICONS = ['😇','😇','😏','😏','🔥','🔥','🌶️','🌶️','💀','💀'];
+
+// Secret: triple-tap logo to jump to question 100
+let logoTaps = 0, logoTimer = null;
+document.getElementById('logoEmoji').addEventListener('click', () => {
+  logoTaps++;
+  clearTimeout(logoTimer);
+  logoTimer = setTimeout(() => { logoTaps = 0; }, 600);
+  if (logoTaps >= 3) {
+    logoTaps = 0;
+    // Start game and jump to last question
+    let pool = [...ALL_QUESTIONS].sort((a, b) => a.level - b.level);
+    questions = pool;
+    maxSkips = 4; skipsLeft = 4;
+    currentIndex = questions.length - 1;
+    showScreen('game');
+    renderQuestion();
+  }
+});
+
+function selectLang(btn) {
+  document.querySelectorAll('.lang-pill').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  lang = btn.dataset.lang;
+  applyUI();
+  // If in game, update current card text
+  if (document.getElementById('game').classList.contains('active') && questions.length) renderQuestion();
+  if (document.getElementById('end').classList.contains('active')) renderEnd();
+  if (document.getElementById('bonus').classList.contains('active')) renderBonus();
+  if (document.getElementById('dareGame').classList.contains('active')) renderDareChoice();
+  if (document.getElementById('dareEnd').classList.contains('active')) renderDareEnd();
+}
+function selectMode(btn) {
+  document.querySelectorAll('.toggle-btn:not(.count-btn)').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  mode = btn.dataset.mode;
+}
+function applyUI() {
+  const t = UI[lang];
+  document.getElementById('subtitleText').textContent = t.subtitle;
+  document.getElementById('labelMode').textContent = t.labelMode;
+  document.querySelectorAll('[data-i18n="crescendo"]').forEach(el => el.textContent = t.crescendo);
+  document.querySelectorAll('[data-i18n="random"]').forEach(el => el.textContent = t.random);
+  document.getElementById('btnStart').textContent = t.start;
+}
+function startGame() {
+  let pool = [...ALL_QUESTIONS];
+
+  if (mode === 'crescendo') {
+    pool.sort((a, b) => a.level - b.level);
+  } else {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+  }
+
+  questions = pool;
+  maxSkips = 4;
+  skipsLeft = 4;
+  currentIndex = 0;
+  showScreen('game');
+  renderQuestion();
+}
+function renderQuestion() {
+  const q = questions[currentIndex], total = questions.length, t = UI[lang];
+  document.getElementById('questionCount').textContent = `${currentIndex+1} / ${total}`;
+  document.getElementById('progressFill').style.width = `${((currentIndex+1)/total)*100}%`;
+  const tier = getSpicyTier(q.level);
+  const badge = document.getElementById('spicyBadge');
+  badge.textContent = `${tier.emoji} ${t.tiers[tier.index]}`;
+  badge.className = `spicy-badge spicy-${tier.index+1}`;
+  document.getElementById('cardEmoji').textContent = tier.emoji;
+  document.getElementById('cardQuestion').textContent = q[lang];
+  const spicyOut10 = Math.ceil(q.level / 10);
+  document.getElementById('cardLevel').textContent = `${SPICY_ICONS[spicyOut10-1]} ${t.level} ${spicyOut10}/10`;
+  const card = document.getElementById('card');
+  card.style.animation = 'none'; card.offsetHeight; card.style.animation = '';
+  document.getElementById('btnPrev').textContent = t.prev;
+  document.getElementById('btnNext').textContent = currentIndex === total-1 ? t.finish : t.next;
+  document.querySelectorAll('[data-i18n="skip"]').forEach(el => el.textContent = t.skip);
+
+  // Skip info
+  const skipBtn = document.getElementById('btnSkip');
+  const skipInfo = document.getElementById('skipInfo');
+  if (skipsLeft > 0) {
+    skipBtn.disabled = false;
+    skipInfo.innerHTML = `<span class="skip-count">${skipsLeft}</span> ${t.skipInfo}`;
+  } else {
+    skipBtn.disabled = true;
+    skipInfo.textContent = t.noSkips;
+  }
+}
+function getSpicyTier(level) {
+  if (level <= 20) return { index:0, emoji:'😇' };
+  if (level <= 40) return { index:1, emoji:'😏' };
+  if (level <= 60) return { index:2, emoji:'🔥' };
+  if (level <= 80) return { index:3, emoji:'🌶️' };
+  return { index:4, emoji:'💀' };
+}
+function skipQuestion() {
+  if (skipsLeft <= 0 || questions.length <= 1) return;
+  skipsLeft--;
+  questions.splice(currentIndex, 1);
+  if (currentIndex >= questions.length) currentIndex = questions.length - 1;
+  renderQuestion();
+}
+function nextQuestion() {
+  if (currentIndex < questions.length-1) { currentIndex++; renderQuestion(); }
+  else { showScreen('bonus'); renderBonus(); }
+}
+function prevQuestion() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+function renderEnd() {
+  const t = UI[lang];
+  document.getElementById('endTitle').textContent = t.endTitle;
+  document.getElementById('endText').innerHTML = t.endText;
+  document.getElementById('btnRestart').textContent = t.restart;
+}
+function restart() { showScreen('setup'); dareIndex = 0; }
+
+// ═══════ TRUTH OR DARE (bonus round) ═══════
+const TRUTHS = [
+  // Heat 1-3 : Chaud
+  { fr:"C'est quoi ton plus gros fantasme sur moi ?", en:"What's your biggest fantasy about me?", pt:"Qual sua maior fantasia comigo?", heat:1 },
+  { fr:"T'as déjà rêvé de moi ? C'était quoi le rêve ?", en:"Have you ever dreamed about me? What was the dream?", pt:"Já sonhou comigo? Como foi o sonho?", heat:1 },
+  { fr:"Qu'est-ce qui t'excite le plus chez moi physiquement ?", en:"What turns you on the most about me physically?", pt:"O que mais te excita em mim fisicamente?", heat:2 },
+  { fr:"C'est quoi la première chose que t'as voulu me faire quand on s'est vus ?", en:"What's the first thing you wanted to do to me when we met?", pt:"Qual a primeira coisa que quis me fazer quando nos vimos?", heat:2 },
+  { fr:"Tu penses à moi quand tu te masturbes ?", en:"Do you think about me when you masturbate?", pt:"Pensa em mim quando se masturba?", heat:3 },
+  { fr:"T'as déjà montré ma photo à quelqu'un en disant que j'étais canon ?", en:"Have you ever shown my photo to someone saying I was hot?", pt:"Já mostrou minha foto pra alguém dizendo que eu era gato(a)?", heat:3 },
+  // Heat 4-6 : Très chaud
+  { fr:"Qu'est-ce que tu voudrais me faire là maintenant si j'étais devant toi ?", en:"What would you do to me right now if I were in front of you?", pt:"O que faria comigo agora se eu estivesse na sua frente?", heat:4 },
+  { fr:"Décris-moi ta nuit parfaite avec moi, sans aucune limite.", en:"Describe your perfect night with me, no limits.", pt:"Descreve sua noite perfeita comigo, sem nenhum limite.", heat:4 },
+  { fr:"Quelle partie de ton corps tu voudrais que je touche en premier ?", en:"What part of your body would you want me to touch first?", pt:"Qual parte do seu corpo gostaria que eu tocasse primeiro?", heat:5 },
+  { fr:"Si je te disais 'viens maintenant', tu ferais quoi ?", en:"If I told you 'come over right now', what would you do?", pt:"Se eu te dissesse 'vem agora', o que faria?", heat:5 },
+  { fr:"C'est quoi la position que tu voudrais essayer avec moi en premier ?", en:"What position would you want to try with me first?", pt:"Qual posição gostaria de experimentar comigo primeiro?", heat:6 },
+  { fr:"Tu préfères dominer ou être dominé(e) avec moi ?", en:"Would you rather dominate or be dominated by me?", pt:"Prefere dominar ou ser dominado(a) por mim?", heat:6 },
+  // Heat 7-10 : Infernal
+  { fr:"T'es excité(e) là maintenant ? Décris exactement ce que tu ressens.", en:"Are you turned on right now? Describe exactly what you feel.", pt:"Está excitado(a) agora? Descreve exatamente o que sente.", heat:7 },
+  { fr:"Décris-moi exactement comment tu voudrais que je t'embrasse le corps.", en:"Describe exactly how you'd want me to kiss your body.", pt:"Descreve exatamente como gostaria que eu beijasse seu corpo.", heat:7 },
+  { fr:"C'est quoi le truc le plus osé que tu voudrais qu'on fasse par visio ?", en:"What's the boldest thing you'd want us to do on video call?", pt:"Qual a coisa mais ousada que gostaria que fizéssemos por vídeo?", heat:8 },
+  { fr:"Si on avait 10 minutes ensemble dans une pièce, tu ferais quoi en premier ?", en:"If we had 10 minutes alone in a room, what would you do first?", pt:"Se tivéssemos 10 minutos sozinhos num quarto, o que faria primeiro?", heat:8 },
+  { fr:"Raconte-moi en détail ce que tu me ferais si j'étais dans ton lit là.", en:"Tell me in detail what you'd do to me if I were in your bed right now.", pt:"Me conta em detalhe o que faria comigo se eu estivesse na sua cama agora.", heat:9 },
+  { fr:"Qu'est-ce que tu porterais — ou pas — si je venais dormir chez toi ce soir ?", en:"What would you wear — or not wear — if I came to sleep over tonight?", pt:"O que vestiria — ou não — se eu fosse dormir na sua casa hoje?", heat:9 },
+  { fr:"Dis-moi le truc le plus cru que t'as envie de me dire depuis le début de la soirée.", en:"Tell me the rawest thing you've wanted to say to me all evening.", pt:"Me diz a coisa mais crua que quer me dizer desde o início da noite.", heat:10 },
+  { fr:"Si je te demandais de te toucher devant la caméra, tu le ferais ?", en:"If I asked you to touch yourself on camera, would you?", pt:"Se eu pedisse pra se tocar na câmera, faria?", heat:10 },
+];
+
+const DARES = [
+  // Heat 1-2 : Chaud
+  { fr:"Fais ton regard le plus séducteur à la caméra pendant 10 secondes.", en:"Give your most seductive look to the camera for 10 seconds.", pt:"Faz seu olhar mais sedutor pra câmera por 10 segundos.", heat:1 },
+  { fr:"Envoie-moi le dernier selfie sexy que t'as pris.", en:"Send me the last sexy selfie you took.", pt:"Me manda a última selfie sexy que tirou.", heat:1 },
+  { fr:"Montre ton plus beau sourire en te mordant la lèvre.", en:"Show your best smile while biting your lip.", pt:"Mostra seu melhor sorriso mordendo o lábio.", heat:2 },
+  { fr:"Fais-moi un clin d'œil et dis-moi un truc à l'oreille (chuchote à la caméra).", en:"Wink at me and whisper something in my ear (whisper to the camera).", pt:"Pisca pra mim e sussurra algo no meu ouvido (sussurra pra câmera).", heat:2 },
+  // Heat 3-4 : Très chaud
+  { fr:"Enlève un vêtement de ton choix.", en:"Take off one piece of clothing of your choice.", pt:"Tira uma peça de roupa da sua escolha.", heat:3 },
+  { fr:"Montre-moi comment tu danses quand t'es seul(e) chez toi.", en:"Show me how you dance when you're home alone.", pt:"Me mostra como dança quando está sozinho(a) em casa.", heat:3 },
+  { fr:"Chuchote à la caméra ce que tu me ferais si j'étais là.", en:"Whisper to the camera what you'd do to me if I were there.", pt:"Sussurra pra câmera o que faria comigo se eu estivesse aí.", heat:4 },
+  { fr:"Passe ta main sur ton cou et tes épaules lentement devant la caméra.", en:"Run your hand slowly over your neck and shoulders on camera.", pt:"Passa a mão pelo pescoço e ombros lentamente na câmera.", heat:4 },
+  // Heat 5-6 : Hot
+  { fr:"Montre la partie de ton corps que tu préfères de manière sensuelle.", en:"Show your favorite part of your body in a sensual way.", pt:"Mostra a parte do corpo que mais gosta de forma sensual.", heat:5 },
+  { fr:"Danse sensuellement pendant 20 secondes.", en:"Dance sensually for 20 seconds.", pt:"Dança sensualmente por 20 segundos.", heat:5 },
+  { fr:"Enlève un deuxième vêtement, lentement.", en:"Take off a second piece of clothing, slowly.", pt:"Tira uma segunda peça de roupa, lentamente.", heat:6 },
+  { fr:"Dis mon prénom de la façon la plus sensuelle possible.", en:"Say my name in the most sensual way possible.", pt:"Diz meu nome da forma mais sensual possível.", heat:6 },
+  // Heat 7-8 : Très hot
+  { fr:"Mime ce que tu me ferais si j'étais devant toi.", en:"Act out what you'd do to me if I were in front of you.", pt:"Encena o que faria comigo se eu estivesse na sua frente.", heat:7 },
+  { fr:"Montre comment tu embrasses (sur ta main ou ton bras).", en:"Show how you kiss (on your hand or arm).", pt:"Mostra como beija (na mão ou no braço).", heat:7 },
+  { fr:"Mets-toi à l'aise : enlève tout ce que tu veux.", en:"Get comfortable: take off whatever you want.", pt:"Fica à vontade: tira o que quiser.", heat:8 },
+  { fr:"Passe un glaçon sur tes lèvres et ton cou.", en:"Run an ice cube over your lips and neck.", pt:"Passa um gelo nos lábios e no pescoço.", heat:8 },
+  // Heat 9-10 : Infernal
+  { fr:"Montre-moi ton corps comme si tu posais pour une photo.", en:"Show me your body like you're posing for a photo.", pt:"Me mostra seu corpo como se estivesse posando pra uma foto.", heat:9 },
+  { fr:"Fais le geste le plus provocant que tu oses devant la caméra.", en:"Do the most provocative gesture you dare in front of the camera.", pt:"Faz o gesto mais provocante que ousa na frente da câmera.", heat:9 },
+  { fr:"Touche-toi le corps de la façon qui t'excite le plus, devant moi.", en:"Touch your body the way that turns you on the most, in front of me.", pt:"Se toca do jeito que mais te excita, na minha frente.", heat:10 },
+  { fr:"Montre-moi exactement ce que tu ferais si j'étais dans ton lit.", en:"Show me exactly what you'd do if I were in your bed.", pt:"Me mostra exatamente o que faria se eu estivesse na sua cama.", heat:10 },
+];
+
+let dareRound = 0;
+let truthPool = [];
+let darePoolArr = [];
+const totalRounds = 10; // max(TRUTHS.length, DARES.length)
+
+function renderBonus() {
+  const t = UI[lang];
+  document.getElementById('btnBonusYes').textContent = t.bonusYes;
+}
+
+function startDares() {
+  truthPool = [...TRUTHS].sort((a,b) => a.heat - b.heat);
+  darePoolArr = [...DARES].sort((a,b) => a.heat - b.heat);
+  dareRound = 0;
+  showScreen('dareGame');
+  renderDareChoice();
+}
+
+function renderDareChoice() {
+  const t = UI[lang];
+  const total = Math.max(truthPool.length, darePoolArr.length);
+  document.getElementById('dareCount').textContent = `${dareRound+1} / ${total}`;
+  document.getElementById('dareProgressFill').style.width = `${((dareRound+1)/total)*100}%`;
+  document.getElementById('dareEmoji').textContent = '🎲';
+  document.getElementById('dareQuestion').textContent = t.truthOrDare;
+  document.getElementById('dareLevel').textContent = '';
+  document.getElementById('dareBadge').textContent = `😈 ${Math.ceil((dareRound+1)/total*5)}/5`;
+  const card = document.getElementById('dareCard');
+  card.style.animation = 'none'; card.offsetHeight; card.style.animation = '';
+  document.getElementById('dareChoiceRow').style.display = 'flex';
+  document.getElementById('dareNavRow').style.display = 'none';
+  document.getElementById('btnTruth').textContent = t.truth;
+  document.getElementById('btnDare').textContent = t.dare;
+  // Disable button if pool is empty
+  document.getElementById('btnTruth').disabled = truthPool.length === 0;
+  document.getElementById('btnDare').disabled = darePoolArr.length === 0;
+}
+
+function pickTruthOrDare(type) {
+  const t = UI[lang];
+  const pool = type === 'truth' ? truthPool : darePoolArr;
+  if (pool.length === 0) return;
+  const item = pool.shift(); // take first (lowest heat remaining)
+
+  const emoji = type === 'truth' ? '👁️' : '😈';
+  document.getElementById('dareEmoji').textContent = emoji;
+  document.getElementById('dareQuestion').textContent = item[lang];
+  document.getElementById('dareLevel').textContent = `${emoji} ${type === 'truth' ? t.truth : t.dare}`;
+  const card = document.getElementById('dareCard');
+  card.style.animation = 'none'; card.offsetHeight; card.style.animation = '';
+  document.getElementById('dareChoiceRow').style.display = 'none';
+  document.getElementById('dareNavRow').style.display = 'flex';
+  const remaining = truthPool.length + darePoolArr.length;
+  document.getElementById('btnNextDare').textContent = remaining === 0 ? t.finishDares : t.nextChallenge;
+}
+
+function nextDare() {
+  const remaining = truthPool.length + darePoolArr.length;
+  if (remaining > 0) { dareRound++; renderDareChoice(); }
+  else { showScreen('dareEnd'); renderDareEnd(); }
+}
+
+function renderDareEnd() {
+  const t = UI[lang];
+  document.getElementById('dareEndTitle').textContent = t.dareEndTitle;
+  document.getElementById('dareEndText').innerHTML = t.dareEndText;
+  document.getElementById('btnRestartAll').textContent = t.restart;
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const hb = document.getElementById('homeBtn');
+  hb.style.display = (id === 'setup') ? 'none' : 'flex';
+}
+applyUI();
+</script>
+</body>
+</html>
