@@ -171,6 +171,14 @@
   </div>
 
 
+  <div class="option-group">
+    <span class="option-label" id="labelSpicyToggle">Mode Spicy</span>
+    <div class="toggle-row">
+      <button class="toggle-btn" id="btnSpicyOff" data-spicymode="off" onclick="selectSpicyMode(this)">❌ <span data-i18n="spicyOff"></span></button>
+      <button class="toggle-btn" id="btnSpicyOn" data-spicymode="on" onclick="selectSpicyMode(this)">🌶️ <span data-i18n="spicyOn"></span></button>
+    </div>
+  </div>
+
   <button class="btn-start" id="btnStart" onclick="startGame()"></button>
 </div>
 
@@ -244,6 +252,7 @@ const UI = {
     crescendo: "Crescendo", random: "Aléatoire",
     labelSpicy: "Niveau max de spicy",
     sliderLabels: ["😇 Sage", "😏 Taquin", "🔥 Hot", "🌶️ Infernal"],
+    labelSpicyToggle: "Mode Spicy", spicyOff: "Non", spicyOn: "Oui",
     start: "C'est parti 🚀",
     prev: "← Précédent", next: "Suivant →", finish: "Terminer 🏁",
     skip: "Passer", skipInfo: "skip(s) restant(s)", noSkips: "Plus de skip !",
@@ -265,6 +274,7 @@ const UI = {
     crescendo: "Crescendo", random: "Random",
     labelSpicy: "Max spicy level",
     sliderLabels: ["😇 Mild", "😏 Cheeky", "🔥 Hot", "🌶️ Infernal"],
+    labelSpicyToggle: "Spicy Mode", spicyOff: "No", spicyOn: "Yes",
     start: "Let's go 🚀",
     prev: "← Previous", next: "Next →", finish: "Finish 🏁",
     skip: "Skip", skipInfo: "skip(s) left", noSkips: "No skips left!",
@@ -286,6 +296,7 @@ const UI = {
     crescendo: "Crescendo", random: "Aleatório",
     labelSpicy: "Nível máximo de spicy",
     sliderLabels: ["😇 Leve", "😏 Ousado", "🔥 Quente", "🌶️ Infernal"],
+    labelSpicyToggle: "Modo Spicy", spicyOff: "Não", spicyOn: "Sim",
     start: "Bora lá 🚀",
     prev: "← Anterior", next: "Próximo →", finish: "Terminar 🏁",
     skip: "Pular", skipInfo: "skip(s) restante(s)", noSkips: "Sem skips!",
@@ -302,6 +313,8 @@ const UI = {
     dareEndTitle: "Wow… 🔥🔥🔥", dareEndText: "Vocês fizeram tudo…<br>O que vem depois é com vocês 😏💋",
   }
 };
+
+let spicyMode = false;
 
 const ALL_QUESTIONS = [
   // ── 1-20 : Tranquille ──
@@ -451,9 +464,14 @@ function selectLang(btn) {
   if (document.getElementById('dareEnd').classList.contains('active')) renderDareEnd();
 }
 function selectMode(btn) {
-  document.querySelectorAll('.toggle-btn:not(.count-btn)').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.toggle-btn:not(.count-btn):not([data-spicymode])').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   mode = btn.dataset.mode;
+}
+function selectSpicyMode(btn) {
+  document.querySelectorAll('[data-spicymode]').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  spicyMode = btn.dataset.spicymode === 'on';
 }
 function applyUI() {
   const t = UI[lang];
@@ -462,9 +480,13 @@ function applyUI() {
   document.querySelectorAll('[data-i18n="crescendo"]').forEach(el => el.textContent = t.crescendo);
   document.querySelectorAll('[data-i18n="random"]').forEach(el => el.textContent = t.random);
   document.getElementById('btnStart').textContent = t.start;
+  document.getElementById('labelSpicyToggle').textContent = t.labelSpicyToggle;
+  document.querySelectorAll('[data-i18n="spicyOff"]').forEach(el => el.textContent = t.spicyOff);
+  document.querySelectorAll('[data-i18n="spicyOn"]').forEach(el => el.textContent = t.spicyOn);
 }
 function startGame() {
   let pool = [...ALL_QUESTIONS];
+  if (!spicyMode) pool = pool.filter(q => q.level <= 70);
 
   if (mode === 'crescendo') {
     pool.sort((a, b) => a.level - b.level);
@@ -527,7 +549,8 @@ function skipQuestion() {
 }
 function nextQuestion() {
   if (currentIndex < questions.length-1) { currentIndex++; renderQuestion(); }
-  else { showScreen('bonus'); renderBonus(); }
+  else if (spicyMode) { showScreen('bonus'); renderBonus(); }
+  else { showScreen('end'); renderEnd(); }
 }
 function prevQuestion() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
 function renderEnd() {
