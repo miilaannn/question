@@ -486,7 +486,7 @@ function applyUI() {
 }
 function startGame() {
   let pool = [...ALL_QUESTIONS];
-  if (!spicyMode) pool = pool.filter(q => q.level <= 70);
+  if (!spicyMode) pool = pool.filter(q => q.level <= 50);
 
   if (mode === 'crescendo') {
     pool.sort((a, b) => a.level - b.level);
