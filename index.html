@@ -159,17 +159,17 @@
 <!-- ════ BAIT SCREENS ════ -->
 <div id="bait1" class="screen active">
   <div class="logo">🚫</div>
-  <button class="btn-start" onclick="showScreen('bait2')" style="background:#333;color:#fff;">Daniela ne clique pas</button>
+  <button class="btn-start" id="baitBtn1" onclick="showScreen('bait2')" style="background:#333;color:#fff;"></button>
 </div>
 <div id="bait2" class="screen">
   <div class="logo">⚠️</div>
-  <h1 style="color:var(--accent);">Sérieusement…</h1>
-  <button class="btn-start" onclick="showScreen('bait3')" style="background:#333;color:#fff;">Daniela ne clique pas</button>
+  <h1 id="baitTitle2" style="color:var(--accent);"></h1>
+  <button class="btn-start" id="baitBtn2" onclick="showScreen('bait3')" style="background:#333;color:#fff;"></button>
 </div>
 <div id="bait3" class="screen">
   <div class="logo">😈</div>
-  <h1 style="color:var(--accent);">T'es sûre ?</h1>
-  <button class="btn-start" onclick="showScreen('setup')" style="background:var(--accent);color:#fff;">Daniela ne clique pas</button>
+  <h1 id="baitTitle3" style="color:var(--accent);"></h1>
+  <button class="btn-start" id="baitBtn3" onclick="showScreen('setup')" style="background:var(--accent);color:#fff;"></button>
 </div>
 
 <!-- ════ SETUP ════ -->
@@ -263,6 +263,7 @@
 <script>
 const UI = {
   fr: {
+    baitBtn: "Daniela ne clique pas", baitTitle2: "Sérieusement…", baitTitle3: "T'es sûre ?",
     subtitle: "100 questions",
     labelCount: "Nombre de questions", labelMode: "Ordre des questions",
     crescendo: "Crescendo", random: "Aléatoire",
@@ -285,6 +286,7 @@ const UI = {
     dareEndTitle: "Wow… 🔥🔥🔥", dareEndText: "Vous avez tout fait…<br>La suite, c'est entre vous 😏💋",
   },
   en: {
+    baitBtn: "Daniela don't click", baitTitle2: "Seriously…", baitTitle3: "You sure?",
     subtitle: "100 questions",
     labelCount: "Number of questions", labelMode: "Question order",
     crescendo: "Crescendo", random: "Random",
@@ -307,6 +309,7 @@ const UI = {
     dareEndTitle: "Wow… 🔥🔥🔥", dareEndText: "You did it all…<br>What happens next is up to you 😏💋",
   },
   pt: {
+    baitBtn: "Daniela não clica", baitTitle2: "Sério…", baitTitle3: "Tem certeza?",
     subtitle: "100 questions",
     labelCount: "Número de perguntas", labelMode: "Ordem das perguntas",
     crescendo: "Crescendo", random: "Aleatório",
@@ -491,6 +494,11 @@ function selectSpicyMode(btn) {
 }
 function applyUI() {
   const t = UI[lang];
+  document.getElementById('baitBtn1').textContent = t.baitBtn;
+  document.getElementById('baitBtn2').textContent = t.baitBtn;
+  document.getElementById('baitBtn3').textContent = t.baitBtn;
+  document.getElementById('baitTitle2').textContent = t.baitTitle2;
+  document.getElementById('baitTitle3').textContent = t.baitTitle3;
   document.getElementById('subtitleText').textContent = t.subtitle;
   document.getElementById('labelMode').textContent = t.labelMode;
   document.querySelectorAll('[data-i18n="crescendo"]').forEach(el => el.textContent = t.crescendo);
