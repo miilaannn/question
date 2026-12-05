@@ -156,8 +156,24 @@
   <button class="lang-pill" data-lang="pt" onclick="selectLang(this)">🇧🇷</button>
 </div>
 
+<!-- ════ BAIT SCREENS ════ -->
+<div id="bait1" class="screen active">
+  <div class="logo">🚫</div>
+  <button class="btn-start" onclick="showScreen('bait2')" style="background:#333;color:#fff;">Daniela ne clique pas</button>
+</div>
+<div id="bait2" class="screen">
+  <div class="logo">⚠️</div>
+  <h1 style="color:var(--accent);">Sérieusement…</h1>
+  <button class="btn-start" onclick="showScreen('bait3')" style="background:#333;color:#fff;">Daniela ne clique pas</button>
+</div>
+<div id="bait3" class="screen">
+  <div class="logo">😈</div>
+  <h1 style="color:var(--accent);">T'es sûre ?</h1>
+  <button class="btn-start" onclick="showScreen('setup')" style="background:var(--accent);color:#fff;">Daniela ne clique pas</button>
+</div>
+
 <!-- ════ SETUP ════ -->
-<div id="setup" class="screen active">
+<div id="setup" class="screen">
   <div class="logo" id="logoEmoji">🔥</div>
   <h1 id="titleH1">Questions</h1>
   <p class="subtitle" id="subtitleText"></p>
@@ -688,7 +704,7 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   const hb = document.getElementById('homeBtn');
-  hb.style.display = (id === 'setup') ? 'none' : 'flex';
+  hb.style.display = (id === 'setup' || id.startsWith('bait')) ? 'none' : 'flex';
 }
 applyUI();
 </script>
